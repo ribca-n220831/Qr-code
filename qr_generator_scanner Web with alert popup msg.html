@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QR Code Generator & Scanner</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: #667eea;
+            margin-bottom: 30px;
+            font-size: 2em;
+            font-weight: bold;
+        }
+
+        .screen {
+            display: none;
+        }
+
+        .screen.active {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .main-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin: 40px 0;
+        }
+
+        .btn {
+            padding: 20px 40px;
+            font-size: 18px;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+            text-align: center;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            min-width: 250px;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(245, 87, 108, 0.4);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+        }
+
+        .btn-success:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(56, 239, 125, 0.4);
+        }
+
+        .generator-layout {
+            display: grid;
+            grid-template-columns: 1.2fr 1fr;
+            gap: 40px;
+            margin-top: 20px;
+        }
+
+        .input-section, .preview-section {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 15px;
+        }
+
+        .section-title {
+            font-size: 1.3em;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 15px;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 250px;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            font-family: 'Segoe UI', sans-serif;
+            resize: vertical;
+            transition: border 0.3s;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .qr-preview {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            background: white;
+            border-radius: 12px;
+            margin: 20px 0;
+            min-height: 300px;
+            justify-content: center;
+        }
+
+        #qrcode, #qrPreview {
+            margin: 20px 0;
+        }
+
+        .encoded-text {
+            margin-top: 15px;
+            padding: 15px;
+            background: #fff;
+            border-radius: 8px;
+            max-height: 150px;
+            overflow-y: auto;
+            word-wrap: break-word;
+            font-size: 14px;
+            color: #555;
+        }
+
+        .scanner-layout {
+            margin-top: 20px;
+        }
+
+        .scanner-controls {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 30px;
+            justify-content: center;
+        }
+
+        .scanner-content {
+            display: grid;
+            grid-template-columns: 300px 1fr;
+            gap: 30px;
+        }
+
+        .qr-preview-box {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+        }
+
+        .qr-preview-image {
+            width: 100%;
+            max-width: 250px;
+            height: 250px;
+            background: white;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 15px auto;
+            border: 2px dashed #ddd;
+        }
+
+        .qr-preview-image img {
+            max-width: 100%;
+            max-height: 100%;
+            border-radius: 8px;
+        }
+
+        .decoded-section {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 15px;
+        }
+
+        .decoded-text {
+            width: 100%;
+            min-height: 400px;
+            padding: 20px;
+            background: white;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            font-family: 'Segoe UI', monospace;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            color: #333;
+        }
+
+        #reader {
+            margin: 20px auto;
+            border-radius: 12px;
+            overflow: hidden;
+            max-width: 600px;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .file-upload-btn {
+            display: inline-block;
+            padding: 15px 30px;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .file-upload-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 16px rgba(245, 87, 108, 0.4);
+        }
+
+        .camera-view {
+            background: #000;
+            border-radius: 15px;
+            padding: 20px;
+            margin: 20px 0;
+            text-align: center;
+        }
+
+        .camera-placeholder {
+            width: 100%;
+            max-width: 640px;
+            height: 480px;
+            background: #333;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 18px;
+            margin: 0 auto;
+        }
+
+        .status-message {
+            padding: 15px;
+            border-radius: 10px;
+            margin: 15px 0;
+            font-weight: 600;
+        }
+
+        .status-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .status-error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .status-info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        @media (max-width: 968px) {
+            .generator-layout,
+            .scanner-content {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 class="header">🎯 QR Code Generator & Scanner</h1>
+
+        <!-- Main Menu -->
+        <div id="mainScreen" class="screen active">
+            <div class="main-buttons">
+                <button class="btn btn-primary" onclick="showScreen('generatorScreen')">
+                    📱 QR Code Generator
+                </button>
+                <button class="btn btn-secondary" onclick="showScreen('scannerScreen')">
+                    🔍 QR Code Scanner
+                </button>
+            </div>
+        </div>
+
+        <!-- Generator Screen -->
+        <div id="generatorScreen" class="screen">
+            <button class="btn btn-primary" style="margin-bottom: 20px;" onclick="showScreen('mainScreen')">← Back to Main Menu</button>
+            
+            <div class="generator-layout">
+                <div class="input-section">
+                    <div class="section-title">Enter any Text, Link, or Personal Data:</div>
+                    <textarea id="qrTextInput" placeholder="Enter text, URL, or any data here...&#10;&#10;Example:&#10;Name: John Doe&#10;Roll: 12345&#10;Phone: +1234567890&#10;Email: john@example.com"></textarea>
+                    <button class="btn btn-success" style="width: 100%; margin-top: 15px;" onclick="generateQR()">
+                        ✨ Generate QR Code
+                    </button>
+                </div>
+
+                <div class="preview-section">
+                    <div class="section-title">Generated QR Code</div>
+                    <div class="qr-preview">
+                        <div id="qrcode"></div>
+                        <button id="downloadBtn" class="btn btn-success hidden" onclick="downloadQR()">
+                            ⬇️ Download QR Code
+                        </button>
+                    </div>
+                    <div id="encodedText" class="encoded-text hidden">
+                        <strong>Content Encoded:</strong><br>
+                        <span id="encodedContent"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Scanner Screen -->
+        <div id="scannerScreen" class="screen">
+            <button class="btn btn-primary" style="margin-bottom: 20px;" onclick="stopAllScanning(); showScreen('mainScreen')">← Back to Main Menu</button>
+            
+            <div class="scanner-layout">
+                <div class="scanner-controls">
+                    <label for="fileInput" class="file-upload-btn">
+                        🖼️ Upload QR from Gallery
+                    </label>
+                    <input type="file" id="fileInput" accept="image/*" onchange="scanUploadedFile()">
+                    
+                    <button id="cameraBtn" class="btn btn-secondary" onclick="toggleCamera()">
+                        📷 Open Camera
+                    </button>
+                </div>
+
+                <div class="scanner-content">
+                    <div class="qr-preview-box">
+                        <div class="section-title">Scanned QR Preview</div>
+                        <div class="qr-preview-image" id="scannedQRPreview">
+                            <span style="color: #999;">QR preview will appear here</span>
+                        </div>
+                    </div>
+
+                    <div class="decoded-section">
+                        <div class="section-title">Decoded Result</div>
+                        <div id="decodedText" class="decoded-text">Decoded QR data will appear here...</div>
+                    </div>
+                </div>
+
+                <div id="cameraView" class="camera-view hidden">
+                    <div id="reader"></div>
+                </div>
+                
+                <!-- Hidden temporary reader for file scanning -->
+                <div id="tempReader" style="display: none;"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let html5QrCode = null;
+        let currentQRCode = null;
+        let cameraRunning = false;
+
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(screen => {
+                screen.classList.remove('active');
+            });
+            document.getElementById(screenId).classList.add('active');
+        }
+
+        function generateQR() {
+            const text = document.getElementById('qrTextInput').value.trim();
+            if (!text) {
+                alert('⚠️ Please enter some text, link, or data to generate QR code');
+                return;
+            }
+
+            // Clear previous QR
+            document.getElementById('qrcode').innerHTML = '';
+            
+            // Generate new QR
+            currentQRCode = new QRCode(document.getElementById('qrcode'), {
+                text: text,
+                width: 256,
+                height: 256,
+                colorDark: '#000000',
+                colorLight: '#ffffff',
+                correctLevel: QRCode.CorrectLevel.H
+            });
+
+            // Show encoded text
+            document.getElementById('encodedContent').textContent = text;
+            document.getElementById('encodedText').classList.remove('hidden');
+            document.getElementById('downloadBtn').classList.remove('hidden');
+        }
+
+        function downloadQR() {
+            const canvas = document.querySelector('#qrcode canvas');
+            if (canvas) {
+                const url = canvas.toDataURL('image/png');
+                const link = document.createElement('a');
+                link.download = 'qrcode.png';
+                link.href = url;
+                link.click();
+                
+                showStatusMessage('success', '✅ QR Code downloaded successfully!');
+            }
+        }
+
+        function scanUploadedFile() {
+            const fileInput = document.getElementById('fileInput');
+            const file = fileInput.files[0];
+            
+            if (!file) return;
+
+            // Show preview
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const preview = document.getElementById('scannedQRPreview');
+                preview.innerHTML = `<img src="${e.target.result}" alt="Scanned QR">`;
+            };
+            reader.readAsDataURL(file);
+
+            // Scan QR - Create a temporary scanner instance
+            const tempScanner = new Html5Qrcode("tempReader");
+            
+            tempScanner.scanFile(file, true)
+                .then(decodedText => {
+                    document.getElementById('decodedText').textContent = decodedText;
+                    alert('✅ QR Code decoded successfully!');
+                })
+                .catch(err => {
+                    document.getElementById('decodedText').textContent = '❌ No QR code detected in the image. Please try another image.';
+                    alert('❌ Failed to decode QR code. Make sure the image contains a valid QR code.');
+                    console.error('Scan error:', err);
+                });
+
+            // Reset file input
+            fileInput.value = '';
+        }
+
+        function toggleCamera() {
+            if (!cameraRunning) {
+                startCamera();
+            } else {
+                stopCamera();
+            }
+        }
+
+        function startCamera() {
+            document.getElementById('cameraView').classList.remove('hidden');
+            document.getElementById('cameraBtn').textContent = '⏹️ Stop Camera';
+            cameraRunning = true;
+
+            if (html5QrCode) {
+                html5QrCode.stop().then(() => {
+                    initCamera();
+                }).catch(() => {
+                    initCamera();
+                });
+            } else {
+                initCamera();
+            }
+        }
+
+        function initCamera() {
+            html5QrCode = new Html5Qrcode("reader");
+            
+            html5QrCode.start(
+                { facingMode: "environment" },
+                {
+                    fps: 10,
+                    qrbox: { width: 250, height: 250 }
+                },
+                (decodedText) => {
+                    document.getElementById('decodedText').textContent = decodedText;
+                    
+                    // Show in preview (create a simple QR representation)
+                    const preview = document.getElementById('scannedQRPreview');
+                    preview.innerHTML = '<div style="padding: 20px; color: #28a745; font-weight: bold;">✅ QR Detected!<br>Check decoded result →</div>';
+                    
+                    showStatusMessage('success', '✅ QR Code detected and decoded!');
+                    stopCamera();
+                },
+                (errorMessage) => {
+                    // Scanning errors are normal, just ignore
+                }
+            ).catch(err => {
+                alert('❌ Unable to access camera. Please check permissions.');
+                console.error(err);
+                stopCamera();
+            });
+        }
+
+        function stopCamera() {
+            if (html5QrCode) {
+                html5QrCode.stop().then(() => {
+                    html5QrCode = null;
+                    document.getElementById('cameraView').classList.add('hidden');
+                    document.getElementById('cameraBtn').textContent = '📷 Open Camera';
+                    cameraRunning = false;
+                }).catch(err => {
+                    console.error(err);
+                });
+            } else {
+                document.getElementById('cameraView').classList.add('hidden');
+                document.getElementById('cameraBtn').textContent = '📷 Open Camera';
+                cameraRunning = false;
+            }
+        }
+
+        function stopAllScanning() {
+            stopCamera();
+            // Reset preview
+            document.getElementById('scannedQRPreview').innerHTML = '<span style="color: #999;">QR preview will appear here</span>';
+            document.getElementById('decodedText').textContent = 'Decoded QR data will appear here...';
+        }
+
+        function showStatusMessage(type, message) {
+            // You can implement a toast notification here if needed
+            console.log(type, message);
+        }
+
+        // Cleanup on page unload
+        window.addEventListener('beforeunload', () => {
+            stopAllScanning();
+        });
+    </script>
+</body>
+</html>
